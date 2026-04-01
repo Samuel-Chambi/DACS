@@ -1,0 +1,6 @@
+{
+  "name": "@dacs/verify",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Public verification portal (Next.js SSR app)"
+}

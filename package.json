@@ -1,0 +1,25 @@
+{
+  "name": "dacs",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Monorepo for Decentralized Academic Credentialing System (DACS)",
+  "packageManager": "pnpm@9.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "contracts",
+    "infra",
+    "docs",
+    "scripts"
+  ],
+  "scripts": {
+    "build": "turbo build",
+    "test": "turbo test",
+    "lint": "turbo lint",
+    "dev": "turbo dev --parallel",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0"
+  }
+}

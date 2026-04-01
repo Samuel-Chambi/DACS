@@ -1,0 +1,6 @@
+{
+  "name": "@dacs/vc-utils",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VC/DID utilities, cryptographic helpers, DID operations, and hashing for DACS"
+}
