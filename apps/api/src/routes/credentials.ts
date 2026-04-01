@@ -7,6 +7,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { signingService } from '../services/SigningService.js';
+import { logIssuance } from '../services/AuditService.js';
 import { randomBytes } from 'crypto';
 import { Queue } from 'bullmq';
 import type { CredentialJobData } from '../workers/credentialWorker.js';
@@ -126,8 +127,9 @@ export async function credentialRoutes(fastify: FastifyInstance) {
         } = request.body;
         
         // Get institution from JWT
-        const institutionId = (request.user as any).institutionId;
+        const institutionId = (request.user as any).institutionId || 'inst_default';
         const issuerDID = (request.user as any).did || 'did:web:example.edu';
+        const actorId = (request.user as any).id || 'system';
         
         // Generate new key pair for this credential (in production, use stored keys)
         const keyPair = signingService.generateKeyPair();
@@ -166,12 +168,29 @@ export async function credentialRoutes(fastify: FastifyInstance) {
         
         // Build response
         const claimUrl = `${process.env.WALLET_BASE_URL || 'http://localhost:3002'}/claim/${claimToken}`;
+        const credentialId = `cred_${randomBytes(8).toString('hex')}`;
+        
+        // Log audit entry
+        logIssuance(
+          credentialId,
+          institutionId,
+          (request.user as any).id || 'system',
+          {
+            recipientName,
+            recipientEmail,
+            type,
+            title,
+            program,
+            vcHash,
+            anchorTxHash
+          }
+        );
         
         // TODO: Store in database with Prisma
         // TODO: Send claim email via Resend
         
         return reply.code(201).send({
-          credential_id: `cred_${randomBytes(8).toString('hex')}`,
+          credential_id: credentialId,
           status: 'issued',
           anchor_tx: anchorTxHash,
           claim_url: claimUrl,
