@@ -10,6 +10,7 @@
 
 import { Worker, Job } from 'bullmq';
 import { signingService } from '../services/SigningService.js';
+import prisma from '../lib/prisma.js';
 import { randomBytes } from 'crypto';
 
 // Job data types
@@ -102,8 +103,37 @@ async function processCredentialJob(job: Job<CredentialJobData>): Promise<Creden
     const claimToken = randomBytes(32).toString('hex');
     const claimUrl = `${process.env.WALLET_BASE_URL || 'http://localhost:3002'}/claim/${claimToken}`;
     
-    // 8. TODO: Store in database via Prisma
-    // await prisma.credential.create({ ... });
+    // 8. Store in database via Prisma
+    try {
+      await prisma.credential.create({
+        data: {
+          id: data.credentialId,
+          institutionId: data.institutionId,
+          recipientName: data.recipientName,
+          recipientEmail: data.recipientEmail,
+          type: data.type,
+          title: data.title,
+          program: data.program,
+          status: 'ACTIVE',
+          vcJson: JSON.stringify(signedVC),
+          vcHash,
+          anchorTxHash,
+          claimToken,
+          batchJobId: data.batchId,
+          issuedAt: new Date()
+        }
+      });
+      
+      // Update batch job succeeded count
+      await prisma.batchJob.update({
+        where: { id: data.batchId },
+        data: { succeeded: { increment: 1 } }
+      });
+      
+    } catch (dbError) {
+      console.error(`Failed to store credential ${data.credentialId}:`, dbError);
+      throw dbError; // Re-throw to mark job as failed
+    }
     
     // 9. TODO: Trigger claim email via Resend
     // await resend.emails.send({ ... });
@@ -120,6 +150,16 @@ async function processCredentialJob(job: Job<CredentialJobData>): Promise<Creden
     
   } catch (error) {
     console.error(`Failed to process credential ${data.credentialId}:`, error);
+    
+    // Update batch job failed count
+    try {
+      await prisma.batchJob.update({
+        where: { id: data.batchId },
+        data: { failed: { increment: 1 } }
+      });
+    } catch (updateError) {
+      console.error('Failed to update batch job failed count:', updateError);
+    }
     
     return {
       success: false,
