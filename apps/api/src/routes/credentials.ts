@@ -8,6 +8,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { signingService } from '../services/SigningService.js';
 import { logIssuance } from '../services/AuditService.js';
+import prisma from '../lib/prisma.js';
 import { randomBytes } from 'crypto';
 import { Queue } from 'bullmq';
 import type { CredentialJobData } from '../workers/credentialWorker.js';
@@ -174,7 +175,7 @@ export async function credentialRoutes(fastify: FastifyInstance) {
         logIssuance(
           credentialId,
           institutionId,
-          (request.user as any).id || 'system',
+          actorId,
           {
             recipientName,
             recipientEmail,
@@ -186,7 +187,30 @@ export async function credentialRoutes(fastify: FastifyInstance) {
           }
         );
         
-        // TODO: Store in database with Prisma
+        // Store credential in database
+        try {
+          await prisma.credential.create({
+            data: {
+              id: credentialId,
+              institutionId,
+              recipientName,
+              recipientEmail,
+              type: type as 'CERTIFICATE' | 'BADGE',
+              title,
+              program,
+              status: 'ACTIVE',
+              vcJson: JSON.stringify(signedVC),
+              vcHash,
+              anchorTxHash,
+              claimToken,
+              issuedAt: new Date()
+            }
+          });
+        } catch (dbError) {
+          request.log.error(dbError, 'Failed to store credential in database');
+          // Continue - credential is still valid, just log the error
+        }
+        
         // TODO: Send claim email via Resend
         
         return reply.code(201).send({
@@ -245,6 +269,20 @@ export async function credentialRoutes(fastify: FastifyInstance) {
         // Get institution from JWT
         const institutionId = (request.user as any).institutionId || 'inst_default';
         const issuerDID = (request.user as any).did || 'did:web:example.edu';
+        
+        // Create batch job record in database
+        try {
+          await prisma.batchJob.create({
+            data: {
+              id: batchId,
+              institutionId,
+              total: credentials.length,
+              status: 'PROCESSING'
+            }
+          });
+        } catch (dbError) {
+          request.log.warn(dbError, 'Failed to create batch job record');
+        }
         
         // Enqueue BullMQ jobs for each credential (chunk size: 50)
         const chunkSize = 50;
