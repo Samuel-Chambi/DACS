@@ -2,5 +2,21 @@
   "name": "@dacs/api-client",
   "private": true,
   "version": "0.1.0",
-  "description": "Typed API client for DACS"
+  "description": "Typed API client for DACS",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "@types/node": "^22.10.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5.0.0"
+  }
 }
