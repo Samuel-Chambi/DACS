@@ -8,6 +8,19 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { signingService } from '../services/SigningService.js';
 import { randomBytes } from 'crypto';
+import { Queue } from 'bullmq';
+import type { CredentialJobData } from '../workers/credentialWorker.js';
+
+// Redis connection config
+const queueConnection = {
+  host: process.env.REDIS_HOST || 'localhost',
+  port: parseInt(process.env.REDIS_PORT || '6379'),
+};
+
+// Create queue instance for adding jobs
+const credentialQueue = new Queue<CredentialJobData>('credential-issuance', {
+  connection: queueConnection
+});
 
 // Zod schemas for request validation
 const issueCredentialSchema = z.object({
@@ -210,8 +223,39 @@ export async function credentialRoutes(fastify: FastifyInstance) {
         // Generate batch ID
         const batchId = `batch_${randomBytes(8).toString('hex')}`;
         
-        // TODO: Enqueue BullMQ jobs for each credential
-        // For now, return batch info
+        // Get institution from JWT
+        const institutionId = (request.user as any).institutionId || 'inst_default';
+        const issuerDID = (request.user as any).did || 'did:web:example.edu';
+        
+        // Enqueue BullMQ jobs for each credential (chunk size: 50)
+        const chunkSize = 50;
+        for (let i = 0; i < credentials.length; i += chunkSize) {
+          const chunk = credentials.slice(i, i + chunkSize);
+          
+          // Add jobs in bulk
+          const jobs = chunk.map((cred, idx) => ({
+            name: 'issue-credential',
+            data: {
+              batchId,
+              credentialId: `cred_${randomBytes(8).toString('hex')}`,
+              recipientName: cred.recipientName,
+              recipientEmail: cred.recipientEmail,
+              type: cred.type,
+              title: cred.title,
+              program: cred.program,
+              issuerDID,
+              institutionId
+            } as CredentialJobData,
+            opts: {
+              jobId: `cred_${i + idx}`,
+              removeOnComplete: true,
+              removeOnFail: false
+            }
+          }));
+          
+          await credentialQueue.addBulk(jobs);
+        }
+        
         return reply.code(202).send({
           batch_id: batchId,
           total: credentials.length,
@@ -240,15 +284,51 @@ export async function credentialRoutes(fastify: FastifyInstance) {
     async (request: FastifyRequest<{ Params: BatchJobParams }>, reply: FastifyReply) => {
       const { batch_id } = request.params;
       
-      // TODO: Query batch job from database
-      // Placeholder response
-      return {
-        batch_id,
-        total: 0,
-        succeeded: 0,
-        failed: 0,
-        status: 'PENDING'
-      };
+      try {
+        // Get job counts from queue
+        const waiting = await credentialQueue.getWaitingCount();
+        const active = await credentialQueue.getActiveCount();
+        const completed = await credentialQueue.getCompletedCount();
+        const failed = await credentialQueue.getFailedCount();
+        
+        // Get jobs with their states
+        const allJobs = await credentialQueue.getJobs();
+        
+        // Filter jobs for this batch
+        const batchJobs = allJobs.filter(job => 
+          job.data && 'batchId' in job.data && job.data.batchId === batch_id
+        );
+        
+        // Check job status - completed jobs have their result stored
+        const batchSucceeded = batchJobs.filter(j => j.returnvalue && (j.returnvalue as any).success).length;
+        const batchFailed = batchJobs.filter(j => j.failedReason).length;
+        
+        const status = batchSucceeded + batchFailed === batchJobs.length 
+          ? (batchFailed > 0 ? 'COMPLETED' : 'COMPLETED') 
+          : 'PROCESSING';
+        
+        return {
+          batch_id,
+          total: batchJobs.length,
+          succeeded: batchSucceeded,
+          failed: batchFailed,
+          status,
+          jobs: batchJobs.map(j => ({
+            id: j.id,
+            status: j.returnvalue ? 'completed' : j.failedReason ? 'failed' : 'processing',
+            credentialId: j.data?.credentialId
+          }))
+        };
+      } catch (error) {
+        request.log.error(error);
+        return {
+          batch_id,
+          total: 0,
+          succeeded: 0,
+          failed: 0,
+          status: 'UNKNOWN'
+        };
+      }
     }
   );
   
