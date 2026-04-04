@@ -2,9 +2,6 @@
   "name": "@dacs/api",
   "private": true,
   "version": "0.1.0",
-<<<<<<< Updated upstream
-  "description": "Backend REST API (Node.js + TS)"
-=======
   "description": "Backend REST API (Node.js + TS)",
   "main": "dist/index.js",
   "scripts": {
@@ -41,5 +38,4 @@
     "typescript": "^5.7.2",
     "vitest": "^3.0.0"
   }
->>>>>>> Stashed changes
 }
