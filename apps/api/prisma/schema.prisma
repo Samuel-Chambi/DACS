@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CredentialType {
+  CERTIFICATE
+  BADGE
+}
+
+enum CredentialStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum BatchJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum AuditAction {
+  ISSUED
+  REVOKED
+  CLAIMED
+  VERIFIED
+  KEY_ROTATED
+}
+
+model Institution {
+  id           String         @id @default(cuid())
+  name         String
+  did          String         @unique
+  website      String?
+  signingKeyId String?
+  createdAt    DateTime       @default(now())
+  credentials  Credential[]
+  signingKeys  SigningKey[]
+  admins       Admin[]
+}
+
+model SigningKey {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  publicKey     String
+  encryptedPriv String
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  rotatedAt     DateTime?
+}
+
+model Admin {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  email         String      @unique
+  role          String
+  createdAt     DateTime    @default(now())
+  lastLoginAt   DateTime?
+}
+
+model Credential {
+  id             String            @id @default(cuid())
+  institutionId  String
+  institution    Institution       @relation(fields: [institutionId], references: [id])
+  recipientName  String
+  recipientEmail String
+  recipientDid   String?
+  type           CredentialType
+  title          String
+  program        String?
+  issuedAt       DateTime          @default(now())
+  expiresAt      DateTime?
+  status         CredentialStatus  @default(ACTIVE)
+  vcJson         String
+  vcHash         String            @unique
+  anchorTxHash   String?
+  anchorBlock    Int?
+  claimToken     String?           @unique
+  claimedAt      DateTime?
+  batchJobId     String?
+  batchJob       BatchJob?         @relation(fields: [batchJobId], references: [id])
+  revocation     Revocation?
+  auditEntries   AuditLog[]
+  verifications  VerificationLog[]
+}
+
+model Revocation {
+  id           String     @id @default(cuid())
+  credentialId String     @unique
+  credential   Credential @relation(fields: [credentialId], references: [id])
+  reason       String
+  revokedBy    String
+  revokedAt    DateTime   @default(now())
+  txHash       String?
+}
+
+model BatchJob {
+  id            String           @id @default(cuid())
+  institutionId String
+  total         Int
+  succeeded     Int              @default(0)
+  failed        Int              @default(0)
+  status        BatchJobStatus   @default(PENDING)
+  createdAt     DateTime         @default(now())
+  completedAt   DateTime?
+  credentials   Credential[]
+}
+
+model WalletAccount {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  did          String?
+  createdAt    DateTime @default(now())
+}
+
+model CredentialClaim {
+  id           String   @id @default(cuid())
+  credentialId String
+  token        String   @unique
+  expiresAt    DateTime
+  claimedAt    DateTime?
+  createdAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id           String      @id @default(cuid())
+  credentialId String?
+  credential   Credential? @relation(fields: [credentialId], references: [id])
+  actorId      String
+  action       AuditAction
+  metadata     Json?
+  timestamp    DateTime    @default(now())
+}
+
+model VerificationLog {
+  id            String     @id @default(cuid())
+  credentialId  String
+  credential    Credential @relation(fields: [credentialId], references: [id])
+  result        Boolean
+  failureReason String?
+  timestamp     DateTime   @default(now())
+}
