@@ -248,5 +248,4 @@ export function createApiClient(baseUrl: string, getToken: () => string | null):
   return new DacsApiClient({ baseUrl, getToken });
 }
 
-// Export types for consumers
-export * from './types.js';
+// Types are exported directly above — no separate types module needed.

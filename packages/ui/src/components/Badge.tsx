@@ -4,7 +4,7 @@
 
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from '../index.js';
+import { cn } from '../index';
 
 const badgeVariants = cva(
   'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors',
@@ -13,10 +13,12 @@ const badgeVariants = cva(
       variant: {
         default: 'border-transparent bg-slate-900 text-slate-50',
         secondary: 'border-transparent bg-slate-100 text-slate-900',
-        destructive: 'border-transparent bg-red-500 text-slate-50',
+        destructive: 'bg-red-100 text-red-700 border-red-200',
         outline: 'text-slate-950',
-        success: 'border-transparent bg-green-500 text-slate-50',
-        warning: 'border-transparent bg-yellow-500 text-slate-900',
+        success: 'bg-green-100 text-green-700 border-green-200',
+        warning: 'bg-amber-100 text-amber-700 border-amber-200',
+        indigo: 'bg-indigo-100 text-indigo-700 border-indigo-200',
+        purple: 'bg-purple-100 text-purple-700 border-purple-200',
       },
     },
     defaultVariants: {

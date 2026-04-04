@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { cn } from '../index.js';
+import { cn } from '../index';
 
 interface ToastProps {
   title?: string;

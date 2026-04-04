@@ -1,92 +1,103 @@
 /**
  * Credentials List Page
- * 
+ *
  * Credentials list with TanStack Table, filtering, and pagination
  */
 
 'use client';
 
 import { useState } from 'react';
-import { 
-  createColumnHelper, 
-  flexRender, 
-  getCoreRowModel, 
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
   useReactTable,
   getPaginationRowModel,
   getSortedRowModel,
   getFilteredRowModel,
 } from '@tanstack/react-table';
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@dacs/ui';
-import { Badge } from '@dacs/ui';
-import { Input } from '@dacs/ui';
+import { Button, Card, Badge } from '@dacs/ui';
 import { Select } from '@dacs/ui';
-import { 
-  Table, 
-  TableHeader, 
-  TableBody, 
-  TableRow, 
-  TableHead, 
-  TableCell 
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@dacs/ui';
-import { Search, ChevronLeft, ChevronRight, ArrowUpDown, Eye, RotateCcw } from 'lucide-react';
+import Link from 'next/link';
+import { Search, Download, Plus } from 'lucide-react';
+import { PageHeader } from '../../components/page-header';
 
-// Mock data (replace with API call)
 const mockCredentials = [
-  { id: 'cred_001', recipientName: 'John Doe', recipientEmail: 'john@example.com', type: 'CERTIFICATE' as const, title: 'B.Sc. Computer Science', status: 'ACTIVE' as const, issuedAt: '2026-03-15', anchorTxHash: '0xabc123' },
-  { id: 'cred_002', recipientName: 'Jane Smith', recipientEmail: 'jane@example.com', type: 'BADGE' as const, title: 'Data Science Certificate', status: 'ACTIVE' as const, issuedAt: '2026-03-10', anchorTxHash: '0xdef456' },
-  { id: 'cred_003', recipientName: 'Bob Wilson', recipientEmail: 'bob@example.com', type: 'CERTIFICATE' as const, title: 'M.Sc. Mathematics', status: 'REVOKED' as const, issuedAt: '2026-02-20', anchorTxHash: '0xghi789' },
-  { id: 'cred_004', recipientName: 'Alice Brown', recipientEmail: 'alice@example.com', type: 'CERTIFICATE' as const, title: 'B.A. History', status: 'ACTIVE' as const, issuedAt: '2026-01-25', anchorTxHash: '0xjkl012' },
-  { id: 'cred_005', recipientName: 'Charlie Davis', recipientEmail: 'charlie@example.com', type: 'BADGE' as const, title: 'Python Programming', status: 'EXPIRED' as const, issuedAt: '2025-06-15', anchorTxHash: '0xmno345' },
+  { id: 'cred_001', recipientName: 'Ana Gutierrez', recipientEmail: 'ana@university.edu', type: 'CERTIFICATE' as const, title: 'B.Sc. Computer Science', status: 'ACTIVE' as const, claimed: true, issuedAt: '2025-03-28' },
+  { id: 'cred_002', recipientName: 'Sofia Quispe', recipientEmail: 'sofia@university.edu', type: 'CERTIFICATE' as const, title: 'M.Sc. Data Science', status: 'REVOKED' as const, claimed: true, issuedAt: '2025-03-25' },
+  { id: 'cred_003', recipientName: 'Luis Mamani', recipientEmail: 'luis@university.edu', type: 'BADGE' as const, title: 'Excellence in Research', status: 'ACTIVE' as const, claimed: false, issuedAt: '2025-03-27' },
 ];
 
-type Credential = typeof mockCredentials[0];
+type Credential = (typeof mockCredentials)[0];
 
 const columnHelper = createColumnHelper<Credential>();
 
 const columns = [
   columnHelper.accessor('recipientName', {
     header: 'Recipient',
-    cell: info => <span className="font-medium">{info.getValue()}</span>,
-  }),
-  columnHelper.accessor('recipientEmail', {
-    header: 'Email',
-    cell: info => <span className="text-slate-500">{info.getValue()}</span>,
-  }),
-  columnHelper.accessor('type', {
-    header: 'Type',
-    cell: info => (
-      <Badge variant={info.getValue() === 'CERTIFICATE' ? 'default' : 'secondary'}>
-        {info.getValue()}
-      </Badge>
+    cell: (info) => (
+      <div>
+        <p className="font-medium text-slate-900 text-sm">{info.getValue()}</p>
+        <p className="text-[11px] text-slate-400">{info.row.original.recipientEmail}</p>
+      </div>
     ),
   }),
   columnHelper.accessor('title', {
     header: 'Title',
-    cell: info => info.getValue(),
+    cell: (info) => <span className="text-sm text-slate-600">{info.getValue()}</span>,
+  }),
+  columnHelper.accessor('type', {
+    header: 'Type',
+    cell: (info) => (
+      <Badge variant={info.getValue() === 'CERTIFICATE' ? 'indigo' : 'purple'}>
+        {info.getValue()}
+      </Badge>
+    ),
   }),
   columnHelper.accessor('status', {
     header: 'Status',
-    cell: info => {
+    cell: (info) => {
       const status = info.getValue();
-      const variant = status === 'ACTIVE' ? 'success' : status === 'REVOKED' ? 'destructive' : 'warning';
+      const variant =
+        status === 'ACTIVE' ? 'success' : status === 'REVOKED' ? 'destructive' : 'warning';
       return <Badge variant={variant}>{status}</Badge>;
     },
   }),
+  columnHelper.accessor('claimed', {
+    header: 'Claimed',
+    cell: (info) =>
+      info.getValue() ? (
+        <span className="text-sm text-green-600">✓ Yes</span>
+      ) : (
+        <span className="text-sm text-slate-400">Pending</span>
+      ),
+  }),
   columnHelper.accessor('issuedAt', {
-    header: 'Issue Date',
-    cell: info => info.getValue(),
+    header: 'Issued',
+    cell: (info) => <span className="text-sm text-slate-500">{info.getValue()}</span>,
   }),
   columnHelper.display({
     id: 'actions',
     header: 'Actions',
     cell: ({ row }) => (
-      <div className="flex gap-2">
-        <button className="p-1 hover:bg-slate-100 rounded" title="View">
-          <Eye className="h-4 w-4 text-slate-600" />
-        </button>
-        <button className="p-1 hover:bg-slate-100 rounded" title="Revoke">
-          <RotateCcw className="h-4 w-4 text-slate-600" />
-        </button>
+      <div className="flex gap-2 justify-end">
+        <Link
+          href={`/credentials/${row.original.id}`}
+          className="text-sm font-medium text-indigo-700 hover:underline"
+        >
+          View
+        </Link>
+        {row.original.status === 'ACTIVE' && (
+          <button className="text-sm font-medium text-red-600 hover:underline">Revoke</button>
+        )}
       </div>
     ),
   }),
@@ -95,6 +106,7 @@ const columns = [
 export default function CredentialsListPage() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [typeFilter, setTypeFilter] = useState<string>('');
 
   const table = useReactTable({
     data: mockCredentials,
@@ -103,67 +115,83 @@ export default function CredentialsListPage() {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    state: {
-      globalFilter,
-    },
+    state: { globalFilter },
     onGlobalFilterChange: setGlobalFilter,
   });
 
-  return (
-    <div className="max-w-6xl mx-auto p-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Credentials</CardTitle>
-              <CardDescription>
-                View and manage issued credentials
-              </CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <a href="/issue" className="px-4 py-2 bg-slate-900 text-white rounded-md hover:bg-slate-800">
-                Issue New
-              </a>
-              <a href="/batch" className="px-4 py-2 border border-slate-200 rounded-md hover:bg-slate-50">
-                Batch Issue
-              </a>
-            </div>
-          </div>
-        </CardHeader>
+  const totalCount = mockCredentials.length;
 
-        <CardContent className="space-y-4">
-          {/* Filters */}
-          <div className="flex gap-4">
-            <div className="relative flex-1">
+  return (
+    <>
+      <PageHeader
+        title="Credentials"
+        actions={
+          <>
+            <Badge variant="secondary" className="text-xs">
+              {totalCount}
+            </Badge>
+            <Button variant="outline" size="sm">
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </Button>
+            <Link href="/issue">
+              <Button size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Issue
+              </Button>
+            </Link>
+          </>
+        }
+      />
+
+      <div className="flex-1 p-6">
+        <Card className="rounded-xl overflow-hidden h-full flex flex-col">
+          {/* Filter Row */}
+          <div className="flex items-center gap-2.5 px-3 h-[52px] border-b border-slate-100">
+            <div className="relative w-[280px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search credentials..."
+                placeholder="Search by name, email or title..."
                 value={globalFilter}
-                onChange={e => setGlobalFilter(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-md"
+                onChange={(e) => setGlobalFilter(e.target.value)}
+                className="w-full h-9 pl-9 pr-3 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-1"
               />
             </div>
-            <Select 
-              value={statusFilter} 
-              onChange={e => setStatusFilter(e.target.value)}
-              className="w-40"
+            <Select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-auto h-9 text-xs"
             >
-              <option value="">All Status</option>
+              <option value="">All Statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="REVOKED">Revoked</option>
               <option value="EXPIRED">Expired</option>
             </Select>
+            <Select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="w-auto h-9 text-xs"
+            >
+              <option value="">All Types</option>
+              <option value="CERTIFICATE">Certificate</option>
+              <option value="BADGE">Badge</option>
+            </Select>
+            <div className="flex-1" />
+            <span className="text-[11px] text-slate-400">{totalCount} results</span>
           </div>
 
           {/* Table */}
-          <div className="border rounded-lg">
+          <div className="flex-1">
             <Table>
               <TableHeader>
-                {table.getHeaderGroups().map(headerGroup => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map(header => (
-                      <TableHead key={header.id}>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id} className="bg-slate-50/80">
+                    {headerGroup.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide"
+                      >
                         {header.isPlaceholder
                           ? null
                           : flexRender(header.column.columnDef.header, header.getContext())}
@@ -173,10 +201,10 @@ export default function CredentialsListPage() {
                 ))}
               </TableHeader>
               <TableBody>
-                {table.getRowModel().rows.map(row => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map(cell => (
-                      <TableCell key={cell.id}>
+                {table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id} className="border-b border-slate-50 hover:bg-slate-50/50">
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id} className="py-2.5">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
@@ -187,31 +215,30 @@ export default function CredentialsListPage() {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-slate-500">
-              Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+          <div className="flex items-center gap-2 px-5 h-12 border-t border-slate-100">
+            <span className="text-[11px] text-slate-400 flex-1">
+              Showing 1–{totalCount} of {totalCount}
+            </span>
+            <button
+              className="px-3 h-[30px] text-xs text-slate-400 bg-white border border-slate-200 rounded-md"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
+              ← Prev
+            </button>
+            <button className="px-3 h-[30px] text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-md">
+              1
+            </button>
+            <button
+              className="px-3 h-[30px] text-xs text-slate-700 bg-white border border-slate-200 rounded-md"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+            >
+              Next →
+            </button>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </Card>
+      </div>
+    </>
   );
 }
