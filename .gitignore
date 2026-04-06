@@ -6,5 +6,5 @@ build/
 *.log
 .env
 .DS_Store
+settings*
 coverage
-*local.json

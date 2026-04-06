@@ -1,0 +1,23 @@
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 5%
+        informational: true
+    patch:
+      default:
+        target: auto
+        threshold: 10%
+        informational: true
+
+comment:
+  layout: 'diff, flags, files'
+  behavior: default
+  require_changes: true
+
+ignore:
+  - '**/*.test.ts'
+  - '**/*.d.ts'
+  - 'apps/api/src/index.ts'
+  - 'packages/ui/src/components/**'
