@@ -2,7 +2,7 @@
   "name": "@dacs/registrar",
   "private": true,
   "version": "0.1.0",
-  "description": "Registrar admin dashboard (Next.js app)",
+  "description": "Registrar admin dashboard (Next.js 15 app)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

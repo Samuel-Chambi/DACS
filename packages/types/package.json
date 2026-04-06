@@ -2,5 +2,14 @@
   "name": "@dacs/types",
   "private": true,
   "version": "0.1.0",
-  "description": "Shared TypeScript types for DACS"
+  "description": "Shared TypeScript types for DACS",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
 }

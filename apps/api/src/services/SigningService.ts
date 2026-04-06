@@ -112,7 +112,7 @@ export class LocalSigningService implements SigningService {
   sign(data: string, privateKey: string): string {
     const privateKeyPem = this.base64ToPem(privateKey, 'private');
     const dataBuffer = Buffer.from(data, 'utf8');
-    
+
     const signature = crypto.sign(null, dataBuffer, privateKeyPem);
     return signature.toString('base64');
   }
@@ -128,7 +128,7 @@ export class LocalSigningService implements SigningService {
     try {
       const publicKeyPem = this.base64ToPem(publicKey, 'public');
       const dataBuffer = Buffer.from(data, 'utf8');
-      
+
       return crypto.verify(null, dataBuffer, publicKeyPem, Buffer.from(signature, 'base64'));
     } catch (error) {
       console.error('Verification failed:', error);
