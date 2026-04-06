@@ -51,7 +51,7 @@ model Institution {
   website      String?
   signingKeyId String?       // Reference to active signing key
   createdAt    DateTime      @default(now())
-  
+
   credentials  Credential[]
   signingKeys  SigningKey[]
   admins       Admin[]
@@ -77,6 +77,7 @@ model Admin {
   passwordHash   String
   role           String      @default("issuer") // admin, issuer, revoker
   createdAt      DateTime    @default(now())
+  lastLoginAt    DateTime?
 }
 
 model Credential {
@@ -100,7 +101,7 @@ model Credential {
   claimedAt      DateTime?
   batchJobId     String?
   batchJob       BatchJob?   @relation(fields: [batchJobId], references: [id])
-  
+
   revocation     Revocation?
   auditEntries   AuditLog[]
   verifications  VerificationLog[]
@@ -130,31 +131,34 @@ model BatchJob {
 }
 
 model WalletAccount {
-  id        String   @id @default(cuid())
-  email     String   @unique
+  id           String            @id @default(cuid())
+  email        String            @unique
   passwordHash String
-  did       String?  // did:key assigned at account creation
-  createdAt DateTime @default(now())
-  credentials CredentialClaim[]
+  did          String?           // did:key assigned at account creation
+  createdAt    DateTime          @default(now())
+  credentials  CredentialClaim[]
 }
 
 model CredentialClaim {
-  id             String         @id @default(cuid())
+  id              String        @id @default(cuid())
   walletAccountId String
-  walletAccount  WalletAccount  @relation(fields: [walletAccountId], references: [id])
-  credentialId   String         @unique
-  claimedAt      DateTime       @default(now())
+  walletAccount   WalletAccount @relation(fields: [walletAccountId], references: [id])
+  credentialId    String        @unique
+  token           String        @unique
+  expiresAt       DateTime
+  claimedAt       DateTime?
+  createdAt       DateTime      @default(now())
 }
 
 model AuditLog {
-  id          String     @id @default(cuid())
-  credentialId String?
-  credential   Credential? @relation(fields: [credentialId], references: [id])
+  id            String      @id @default(cuid())
+  credentialId  String?
+  credential    Credential? @relation(fields: [credentialId], references: [id])
   institutionId String?
-  actorId      String
-  action       AuditAction
-  metadata     Json?
-  timestamp    DateTime   @default(now())
+  actorId       String
+  action        AuditAction
+  metadata      Json?
+  timestamp     DateTime    @default(now())
 }
 
 model VerificationLog {
